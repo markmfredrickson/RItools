@@ -4,11 +4,39 @@ kind: code
 project_kind: R package
 milestone: the four design questions for the sigma_x branch decided with Ben Hansen
 sessions_to_milestone: 1
-blocked_on:
-estimated_by: session 2026-10-25
+waiting_for:
+estimated_by: session 2026-12-11
 ---
 
 # HANDOFF: the two-denominators result, the impossibility pressure-test, and the package plan
+
+## Session of 2026-12-11: the research files moved to ~/repos/balance-calibration
+
+Jake decided to keep the memos, simulation scripts, and reading for this
+work in a private repository of their own, `~/repos/balance-calibration`,
+so that this branch holds only package changes.
+
+- Commit 937ef3f deletes the 33 files the branch had added under
+  `vignettes/`. Byte-for-byte copies, taken from commit 47629e5, are the
+  first commit of `~/repos/balance-calibration`. After 937ef3f the branch
+  and `main` have the same `vignettes/`.
+- Every path of the form `vignettes/<name>` in the sections below now
+  refers to the same path inside `~/repos/balance-calibration`.
+- Another 35 files in `vignettes/` here were never on any branch (21
+  scripts hidden by the `.gitignore` line `vignettes/*.R`, and 14 untracked
+  figures, results, and PDFs). They were copied too and are still on disk
+  here. `~/repos/balance-calibration/MANIFEST.md` lists them.
+- Six places in the package still name a memo by its old `vignettes/` path:
+  `R/magnitude.R` (and so the help pages for `balanceMagnitude()` and
+  `poolCRE_adjusted_percentile()`), `R/cauchycomb.R`, `NEWS.md`, and
+  comments in three test files. What they should say is undecided.
+- Josh Buckner's work that makes `balanceTest()` a generic moved from pull
+  request #145 here to benbhansen-stats/RItools#1 on 2026-11-10. It moves
+  the body of `balanceTest()` into a shared internal function, and this
+  branch edits that body, so whichever is merged second will have conflicts
+  in `R/balanceTest.R`.
+- The four design questions in section 6 are unchanged and are still the
+  next step for the package.
 
 ## 0. Session of 2026-10-25: main merged, truncated Cauchy combination, riposte level tests
 
