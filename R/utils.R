@@ -144,6 +144,11 @@ subset.xbal <- function(x,
   class(tmp) <- c("xbal", "list")
   attr(tmp, "fmla") <- attr(x, "fmla")
   attr(tmp, "report") <- attr(x, "report")
+  ri <- attr(x, "randomization")
+  if (!is.null(ri)) {
+    ri$assignments <- ri$assignments[strata]
+    attr(tmp, "randomization") <- ri
+  }
 
   return(tmp)
 }

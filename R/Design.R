@@ -932,6 +932,10 @@ check_for_degenerate <- function(mat, n, s) {
 ##' @importMethodsFrom SparseM diag
 ##' @keywords internal
 HB08 <- function(alignedcovs) {
+    hb08_statistics(alignedcovs)
+}
+
+hb08_statistics <- function(alignedcovs, inference = "asymptotic", nresample = NULL) {
     zz <- as.numeric(alignedcovs@Z)
     S <- alignedcovs@StrataMatrix
     s_ <- ncol(S)
@@ -1006,8 +1010,19 @@ HB08 <- function(alignedcovs) {
     } else csq <- NA_real_
     DF <- ncol(cov_minus_.5)
 
-    list(z = zstat, p = p, Msq = csq , DF = DF,
-         adj.diff.of.totals=ssn, tcov = tcov)
+    result <- list(z = zstat, p = p, Msq = csq , DF = DF,
+                   adj.diff.of.totals=ssn, tcov = tcov)
+    if (inference != "asymptotic") {
+        # Use the full set of retained columns before display filtering.
+        # In particular a constant person-level flag can measure cluster size.
+        keep <- !zero_variance
+        tails <- balance_tails(zz, S, stratsizes, x_tilde[, keep, drop = FALSE],
+                               sqrt(ssvar[keep]), DF, inference, nresample)
+        result$p[keep] <- tails$p[seq_len(sum(keep))]
+        result$omnibus.p <- if (any(keep)) tails$p[length(tails$p)] else NA_real_
+        result$assignments <- tails$assignments
+    }
+    result
 }
 
 ##' @title Hansen & Bowers (2008) inferentials 2016 [81e3ecf] version

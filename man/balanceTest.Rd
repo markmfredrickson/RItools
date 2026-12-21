@@ -15,7 +15,9 @@ balanceTest(
   covariate.scales = setNames(numeric(0), character(0)),
   post.alignment.transform = NULL,
   inferentials.calculator = HB08,
-  p.adjust.method = "holm"
+  p.adjust.method = "holm",
+  inference = c("asymptotic", "exact", "monte.carlo"),
+  nresample = 9999L
 )
 }
 \arguments{
@@ -49,11 +51,25 @@ Should accept a vector of weights as its second argument.}
 \item{inferentials.calculator}{Function; calculates \sQuote{inferential} statistics. (Not currently intended for use by end-users.)}
 
 \item{p.adjust.method}{Method of p-value adjustment for the univariate tests. See the \code{\link{p.adjust}} function for available methods. By default the "holm" method is used.}
+
+\item{inference}{How to calculate marginal and omnibus p-values.
+The default \code{"asymptotic"} uses the usual normal and chi-square
+approximations. Use \code{"exact"} to enumerate all assignments or
+\code{"monte.carlo"} to sample assignments using \pkg{fastRI} (>= 0.2.0).
+Both randomization methods require the default \code{stratum.weights}
+and \code{inferentials.calculator}. Supply fixed unit weights and
+transformations that do not depend on treatment assignment.}
+
+\item{nresample}{Number of independent draws per comparison for
+\code{"monte.carlo"} (default 9999). Use \code{set.seed()} before
+calling \code{balanceTest()} for reproducibility.}
 }
 \value{
 An object of class \code{c("balancetest", "xbal", "list")}. Several
   methods are inherited from the "xbal" class returned by
-  \code{\link{xBalance}} function.
+  \code{\link{xBalance}} function. With randomization inference the
+  \code{randomization} attribute gives the method and number of
+  assignments enumerated or sampled for each comparison.
 }
 \description{
 Covariate balance, with treatment/covariate association tests
@@ -145,10 +161,42 @@ Evidence pertaining to the hypothesis that a treatment
   comparison, this reference distribution consists of differences
   as the treatment
   assignments of clusters are freely permuted.  For
-  stratified comparisons, the reference distributions describes re-randomizations of
-  this type performed separately in each stratum. Significance
-  assessments are based on large-sample approximations
-  to these reference distributions.
+  stratified comparisons, the reference distributions describe re-randomizations of
+  this type performed separately in each stratum. Each comparison
+  uses its own assignment design. In a blocked trial, use
+  \code{+ strata(block) - 1} to request only that design. With
+  \code{cluster(id)}, the number of treated clusters is fixed within
+  each block and the number of treated people may vary.
+
+  Randomization inference keeps the observed statistics and covariance
+  unchanged. Each assignment is shared across covariates and the
+  omnibus test. Count absolute z statistics and squared Mahalanobis
+  distances at least as large as observed, including ties. Exact
+  refers to exhaustive enumeration with floating-point statistics.
+  For numerical stability, the omnibus comparison uses a singular
+  value decomposition of the weighted scores at the rank reported by
+  HB08. If the scores cannot support that rank, inference stops.
+  When the scores span all possible within-block contrasts, every
+  assignment has the same omnibus distance and its p-value is one.
+
+  Comparisons allow for rounding error. The tolerance is machine
+  epsilon times the larger of one and the observed magnitude, multiplied
+  by the larger of 64 and the number of assignment units. For the
+  omnibus test the multiplier is also at least eight times the
+  ratio of the largest to the smallest
+  retained singular value of the weighted scores (column-standardized
+  at full column rank). Very close values may be counted as tied,
+  especially with nearly collinear covariates.
+  Marginal p-values are adjusted after
+  counting using \code{p.adjust.method}.
+
+  Enumeration includes the observed assignment once. Use Monte Carlo
+  for comparisons exceeding 100,000 assignments or 50 million assignment
+  labels (number of assignment units times number of assignments).
+  Monte Carlo adds one to both the number of extreme draws and
+  \code{nresample}, retaining any chance repeats of the observation.
+  It uses the default rejection sampling kind in R. Install the optional
+  dependency with \code{remotes::install_github("bowers-illinois-edu/fastRI@v0.2.0")}.
 }
 \examples{
 data(nuclearplants)
@@ -190,6 +238,17 @@ teriles <- c(0, teriles)
 balanceTest(trt ~ cut(n_practice, teriles)+assessed+hypo+lipid+
             aspirin+strata(assess_strata)+cluster(practice),
             data=ym_long)
+
+## Hold the treated practice count fixed in each stratum.
+## Enumerate all 50,400 assignments or sample 9,999 with fastRI.
+blocked <- trt ~ assessed + hypo + lipid + aspirin +
+    strata(assess_strata) + cluster(practice) - 1
+balanceTest(blocked, ym_long, inference = "exact")
+if (requireNamespace("fastRI", quietly = TRUE) &&
+    utils::packageVersion("fastRI") >= "0.2.0") {
+  set.seed(419)
+  balanceTest(blocked, ym_long, inference = "monte.carlo")
+}
 }
 \references{
 Hansen, B.B. and Bowers, J. (2008), ``Covariate
