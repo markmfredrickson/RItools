@@ -3,10 +3,12 @@
 * Bug fix (base R plot method svg export)
 * More graceful handling in balanceTest() of the edge case of balance testing for all-constant variables, with messages not errors and p-values of NA not 1
 
-* `balanceTest()` now applies each custom stratum weight to its intended
-  stratum. Earlier versions could reuse the first multiplier across strata.
-  Users who supplied custom `stratum.weights` should rerun affected tests.
-  The default weights and descriptive summaries are unchanged.
+* Fixed a bug in `balanceTest()` that could change test statistics and
+  p-values when users supplied a custom `stratum.weights` function.
+  `balanceTest()` could reuse the first stratum's multiplier across strata.
+  It now matches the weights returned by the function to strata by name.
+  Users who supplied a custom function should rerun those tests.
+  Default weights and descriptive summaries are unchanged.
 
 # RItools 0.3-5
 
