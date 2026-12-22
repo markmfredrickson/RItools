@@ -34,8 +34,7 @@ factors. See below for examples.}
 \item{unit.weights}{Per-unit weight, or 0 if unit does not meet condition specified by subset argument. If there are clusters, the cluster weight is the sum of unit weights of elements within the cluster.  Within each stratum, unit weights will be normalized to sum to the number of clusters in the stratum.}
 
 \item{stratum.weights}{A function that returns a named vector of stratum
-weights for the balance tests. \code{balanceTest()} does not accept
-the vector directly. See Details and Examples.}
+weights for the balance tests. See Details and Examples.}
 
 \item{subset}{Optional: condition or vector specifying a subset of observations to be permitted to have positive unit weights.}
 
