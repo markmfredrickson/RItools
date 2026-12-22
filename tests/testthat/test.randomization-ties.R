@@ -53,7 +53,7 @@ test_that("a saturated contrast space has a constant omnibus statistic", {
 })
 
 test_that("Monte Carlo includes reflected ties across batches", {
-    skip_if_not_installed("fastRI", minimum_version = "0.2.0")
+    skip_if_not_installed("fastRI", minimum_version = "0.2.1")
     x <- 1:8
     d <- data.frame(z = x <= 2, x, y = x^2 + 10*x)
     B <- 2051L

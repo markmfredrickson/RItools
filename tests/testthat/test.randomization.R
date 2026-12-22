@@ -57,7 +57,7 @@ test_that("the complete and stratified comparisons use their own designs", {
 })
 
 test_that("Monte Carlo uses shared cluster assignments and counts the observation once more", {
-    skip_if_not_installed("fastRI", minimum_version = "0.2.0")
+    skip_if_not_installed("fastRI", minimum_version = "0.2.1")
     d <- villages()
     B <- 2051L
     set.seed(507)

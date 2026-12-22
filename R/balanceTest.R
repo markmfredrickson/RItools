@@ -102,7 +102,7 @@
 ##' @param inference How to calculate marginal and omnibus p-values.
 ##'   The default \code{"asymptotic"} uses the usual normal and chi-square
 ##'   approximations. Use \code{"exact"} to enumerate all assignments or
-##'   \code{"monte.carlo"} to sample assignments using \pkg{fastRI} (>= 0.2.0).
+##'   \code{"monte.carlo"} to sample assignments using \pkg{fastRI} (>= 0.2.1).
 ##'   Both randomization methods require the default \code{stratum.weights}
 ##'   and \code{inferentials.calculator}. Supply fixed unit weights and
 ##'   transformations that do not depend on treatment assignment.
@@ -157,7 +157,7 @@
 ##'   Monte Carlo adds one to both the number of extreme draws and
 ##'   \code{nresample}, retaining any chance repeats of the observation.
 ##'   It uses the default rejection sampling kind in R. Install the optional
-##'   dependency with \code{remotes::install_github("bowers-illinois-edu/fastRI@v0.2.0")}.
+##'   dependency with \code{remotes::install_github("bowers-illinois-edu/fastRI@v0.2.1")}.
 ##' @seealso \code{\link{HB08}}
 ##' @export
 ##' @references Hansen, B.B. and Bowers, J. (2008), ``Covariate
@@ -217,7 +217,7 @@
 ##'     strata(assess_strata) + cluster(practice) - 1
 ##' balanceTest(blocked, ym_long, inference = "exact")
 ##' if (requireNamespace("fastRI", quietly = TRUE) &&
-##'     utils::packageVersion("fastRI") >= "0.2.0") {
+##'     utils::packageVersion("fastRI") >= "0.2.1") {
 ##'   set.seed(419)
 ##'   balanceTest(blocked, ym_long, inference = "monte.carlo")
 ##' }
