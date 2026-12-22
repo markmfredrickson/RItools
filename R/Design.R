@@ -460,12 +460,28 @@ DesignWeights <- function(design, stratum.weights = harmonic_times_mean_weight) 
         wtratio <- rep(2, length(swts))
         ## (normalization of sweights to be addressed below).
     } else {
+        # The callback may return its named weights in any order. Align
+        # them before dividing by the harmonic weights in factor order.
+        if (nlevels(stratifier) > 1L && !is.null(names(swts))) {
+            idx <- match(levels(stratifier), names(swts))
+            if (anyNA(idx) || length(swts) != length(idx))
+                stop("Supply one named weight per stratum.")
+            swts <- swts[idx]
+        }
         hwts <- harmonic_times_mean_weight(
             data.frame(Tx.grp = design@Z,
                        stratum.code=stratifier,
                        unit.weights=design@UnitWeights,
                        check.names = FALSE))
-      wtratio <- swts/(hwts/2) # Re 1/2 factor, see note immediately above
+        # A stratum without a contrast contributes nothing. In
+        # particular, a zero weight there would otherwise give 0/0.
+        if (length(swts) == 1L) swts <- rep(swts, length(hwts))
+        if (length(swts) != length(hwts))
+            stop("Supply one weight per stratum.")
+        swts[hwts == 0] <- 0
+        if (!any(swts > 0))
+            stop("At least one informative stratum must have positive weight.")
+        wtratio <- ifelse(hwts == 0, 0, swts / (hwts / 2))
     }
 
     sweights <- swts
@@ -845,12 +861,14 @@ alignDesignsByStrata <- function(a_stratification, design, post.align.transform 
     wtratio <- design@Sweights[[a_stratification]]$wtratio
     names(wtratio) <- rownames(design@Sweights[[a_stratification]])
 
-    stopifnot(nlevels(ss)==1 ||
-                  all(levels(ss)  %in% names(wtratio) ) )
-    wtr.short <- wtratio[match(levels(ss),
-                               names(design@Sweights[[a_stratification]]$wtratio),
-                               nomatch=1L) # <-- this is to handle
-                         ]                 # the unstratified case
+    # The stratum labels are the table's row names. The stored
+    # data-frame column itself need not have names.
+    wtr.short <- wtratio
+    if (nlevels(ss) > 1L || length(wtratio) > 1L) {
+        idx <- match(levels(ss), names(wtratio))
+        stopifnot(!anyNA(idx))
+        wtr.short <- wtratio[idx]
+    }
     wtr <- wtr.short[ as.integer(ss) ]
     dim(wtr) <- NULL
 

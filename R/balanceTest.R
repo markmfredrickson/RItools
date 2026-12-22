@@ -61,12 +61,16 @@
 ##' In contrast to the earlier function \code{xBalance} that it is intended to replace,
 ##' \code{balanceTest} accepts only binary assignment variables (for now).
 ##'
-##' \code{stratum.weights} must be a function of a single argument,
-##' a data frame containing the variables in \code{data} and
-##' additionally \code{Tx.grp}, \code{stratum.code}, and \code{unit.weights},
-##' returning a named numeric vector of non-negative weights identified by stratum.
-##' (For an example, enter \code{getFromNamespace("harmonic", "RItools")}.)
-##' the data  \code{stratum.weights} function.
+##' \code{balanceTest()} calls the \code{stratum.weights} function once
+##' for each requested stratification, including the unstratified comparison
+##' if requested. Its single argument, \code{data}, is a data frame with
+##' the covariates, treatment indicator (\code{Tx.grp}), stratum labels
+##' (\code{stratum.code}) and unit weights (\code{unit.weights}).
+##' The function returns a named numeric vector with one non-negative weight
+##' for each level of \code{data$stratum.code}. \code{balanceTest()} matches
+##' weights to strata by name, so the order of the weights does not matter.
+##' At least one stratum with both treated and control units must have
+##' positive weight.
 ##'
 ##' If the stratifying factor has NAs, these cases are dropped.  On the other
 ##' hand, if NAs in a covariate are found then those observations are dropped for descriptive
@@ -90,7 +94,8 @@
 ##'   factors. See below for examples.
 ##' @param p.adjust.method Method of p-value adjustment for the univariate tests. See the \code{\link{p.adjust}} function for available methods. By default the "holm" method is used.
 ##' @param unit.weights Per-unit weight, or 0 if unit does not meet condition specified by subset argument. If there are clusters, the cluster weight is the sum of unit weights of elements within the cluster.  Within each stratum, unit weights will be normalized to sum to the number of clusters in the stratum.
-##' @param stratum.weights Function returning non-negative weight for each stratum; see details.
+##' @param stratum.weights A function that returns a named vector of stratum
+##'   weights for the balance tests. See Details and Examples.
 ##' @param subset Optional: condition or vector specifying a subset of observations to be permitted to have positive unit weights.
 ##' @param covariate.scales covariate dispersion estimates to use
 ##' as denominators of\code{std.diffs} (optional).
@@ -136,6 +141,14 @@
 ##' ## Note use of the `. - cost` to use all columns except `cost`
 ##' balanceTest(pr ~ . - cost + strata(pt),
 ##'          data=nuclearplants)
+##'
+##' ## Give stratum B three times the weight of A in the balance tests.
+##' ## The -1 omits the unstratified comparison.
+##' trial <- data.frame(z = rep(c(1, 0, 0, 0), 2),
+##'                     x = c(4, 1, 2, 1, 6, 1, 2, 3),
+##'                     block = rep(c("A", "B"), each = 4))
+##' balanceTest(z ~ x + strata(block) - 1, data = trial,
+##'             stratum.weights = function(data) { c(B = 3, A = 1) })
 ##'
 ##' ##Missing data handling.
 ##' testdata <- nuclearplants
