@@ -29,8 +29,8 @@ Suggests:
     testthat,
     roxygen2,
     MASS,
-    fastRI (>= 0.2.1)
-Remotes: bowers-illinois-edu/fastRI@v0.2.1
+    fastRI (>= 0.2.2)
+Remotes: bowers-illinois-edu/fastRI@v0.2.2
 Enhances: optmatch
 URL: https://cran.r-project.org/package=RItools
 RoxygenNote: 7.3.2

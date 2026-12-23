@@ -11,8 +11,8 @@ check_randomization <- function(inference, nresample, calculator, weights) {
             nresample > .Machine$integer.max || nresample != floor(nresample))
             stop("nresample must be a positive integer up to .Machine$integer.max.")
         if (!requireNamespace("fastRI", quietly = TRUE) ||
-            utils::packageVersion("fastRI") < "0.2.1")
-            stop("Monte Carlo inference requires fastRI >= 0.2.1. ",
+            utils::packageVersion("fastRI") < "0.2.2")
+            stop("Monte Carlo inference requires fastRI >= 0.2.2. ",
                  "See ?balanceTest for installation instructions.")
     }
 }
