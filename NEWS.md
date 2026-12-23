@@ -1,5 +1,10 @@
 # RItools {NEXTVERSION}
 
+* `balanceTest()` can now enumerate assignments or use fastRI to sample
+  them for marginal and omnibus p-values. These options preserve the
+  Hansen-Bowers statistics and respect blocks and clusters. The default
+  remains asymptotic inference.
+
 * Bug fix (base R plot method svg export)
 * More graceful handling in balanceTest() of the edge case of balance testing for all-constant variables, with messages not errors and p-values of NA not 1
 

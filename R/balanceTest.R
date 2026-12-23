@@ -99,9 +99,21 @@
 ##' @param post.alignment.transform Optional transformation applied to
 ##'   covariates just after their stratum means are subtracted off.
 ##'   Should accept a vector of weights as its second argument.
+##' @param inference How to calculate marginal and omnibus p-values.
+##'   The default \code{"asymptotic"} uses the usual normal and chi-square
+##'   approximations. Use \code{"exact"} to enumerate all assignments or
+##'   \code{"monte.carlo"} to sample assignments using \pkg{fastRI} (>= 0.2.2).
+##'   Both randomization methods require the default \code{stratum.weights}
+##'   and \code{inferentials.calculator}. Supply fixed unit weights and
+##'   transformations that do not depend on treatment assignment.
+##' @param nresample Number of independent draws per comparison for
+##'   \code{"monte.carlo"} (default 9999). Use \code{set.seed()} before
+##'   calling \code{balanceTest()} for reproducibility.
 ##' @return An object of class \code{c("balancetest", "xbal", "list")}. Several
 ##'   methods are inherited from the "xbal" class returned by
-##'   \code{\link{xBalance}} function.
+##'   \code{\link{xBalance}} function. With randomization inference the
+##'   \code{randomization} attribute gives the method and number of
+##'   assignments enumerated or sampled for each comparison.
 ##' @note Evidence pertaining to the hypothesis that a treatment
 ##'   variable is not associated with differences in covariate values
 ##'   is assessed by comparing the differences of means, without standardization, to their distributions
@@ -110,10 +122,42 @@
 ##'   comparison, this reference distribution consists of differences
 ##'   as the treatment
 ##'   assignments of clusters are freely permuted.  For
-##'   stratified comparisons, the reference distributions describes re-randomizations of
-##'   this type performed separately in each stratum. Significance
-##'   assessments are based on large-sample approximations
-##'   to these reference distributions.
+##'   stratified comparisons, the reference distributions describe re-randomizations of
+##'   this type performed separately in each stratum. Each comparison
+##'   uses its own assignment design. In a blocked trial, use
+##'   \code{+ strata(block) - 1} to request only that design. With
+##'   \code{cluster(id)}, the number of treated clusters is fixed within
+##'   each block and the number of treated people may vary.
+##'
+##'   Randomization inference keeps the observed statistics and covariance
+##'   unchanged. Each assignment is shared across covariates and the
+##'   omnibus test. Count absolute z statistics and squared Mahalanobis
+##'   distances at least as large as observed, including ties. Exact
+##'   refers to exhaustive enumeration with floating-point statistics.
+##'   For numerical stability, the omnibus comparison uses a singular
+##'   value decomposition of the weighted scores at the rank reported by
+##'   HB08. If the scores cannot support that rank, inference stops.
+##'   When the scores span all possible within-block contrasts, every
+##'   assignment has the same omnibus distance and its p-value is one.
+##'
+##'   Comparisons allow for rounding error. The tolerance is machine
+##'   epsilon times the larger of one and the observed magnitude, multiplied
+##'   by the larger of 64 and the number of assignment units. For the
+##'   omnibus test the multiplier is also at least eight times the
+##'   ratio of the largest to the smallest
+##'   retained singular value of the weighted scores (column-standardized
+##'   at full column rank). Very close values may be counted as tied,
+##'   especially with nearly collinear covariates.
+##'   Marginal p-values are adjusted after
+##'   counting using \code{p.adjust.method}.
+##'
+##'   Enumeration includes the observed assignment once. Use Monte Carlo
+##'   for comparisons exceeding 100,000 assignments or 50 million assignment
+##'   labels (number of assignment units times number of assignments).
+##'   Monte Carlo adds one to both the number of extreme draws and
+##'   \code{nresample}, retaining any chance repeats of the observation.
+##'   It uses the default rejection sampling kind in R. Install the optional
+##'   dependency with \code{remotes::install_github("bowers-illinois-edu/fastRI@v0.2.2")}.
 ##' @seealso \code{\link{HB08}}
 ##' @export
 ##' @references Hansen, B.B. and Bowers, J. (2008), ``Covariate
@@ -166,6 +210,17 @@
 ##' balanceTest(trt ~ cut(n_practice, teriles)+assessed+hypo+lipid+
 ##'             aspirin+strata(assess_strata)+cluster(practice),
 ##'             data=ym_long)
+##'
+##' ## Hold the treated practice count fixed in each stratum.
+##' ## Enumerate all 50,400 assignments or sample 9,999 with fastRI.
+##' blocked <- trt ~ assessed + hypo + lipid + aspirin +
+##'     strata(assess_strata) + cluster(practice) - 1
+##' balanceTest(blocked, ym_long, inference = "exact")
+##' if (requireNamespace("fastRI", quietly = TRUE) &&
+##'     utils::packageVersion("fastRI") >= "0.2.2") {
+##'   set.seed(419)
+##'   balanceTest(blocked, ym_long, inference = "monte.carlo")
+##' }
 
 balanceTest <- function(fmla,
                         data,
@@ -177,7 +232,13 @@ balanceTest <- function(fmla,
                         covariate.scales = setNames(numeric(0), character(0)),
                         post.alignment.transform = NULL,
                         inferentials.calculator = HB08,
-                        p.adjust.method = "holm") {
+                        p.adjust.method = "holm",
+                        inference = c("asymptotic", "exact", "monte.carlo"),
+                        nresample = 9999L) {
+  inference <- match.arg(inference)
+  if (inference != "asymptotic")
+    check_randomization(inference, nresample, inferentials.calculator, stratum.weights)
+
 ### API Assumptions:
 ### - no ... in the xBal formula
 ### (if this assumption ceases to be met then we have to add an explicit check that
@@ -269,7 +330,11 @@ balanceTest <- function(fmla,
 
   origvars <- strataAligned[[1]]@OriginalVariables #to include NotMissing columns
 
-  tmp <- lapply(strataAligned, inferentials.calculator)
+  tmp <- if (inference == "asymptotic") {
+    lapply(strataAligned, inferentials.calculator)
+  } else {
+    lapply(strataAligned, hb08_statistics, inference = inference, nresample = nresample)
+  }
   names(tmp) <- colnames(aggDesign@StrataFrame)
 
   ans <- list()
@@ -284,7 +349,10 @@ balanceTest <- function(fmla,
   dimnames(descriptives)[[2]][nstats.previous + 1:2] <- c("z", "p")
 
   inferentials <- do.call(rbind, lapply(tmp, function(s) {
-    data.frame(s$Msq, s$DF, pchisq(s$Msq, df = s$DF, lower.tail = FALSE))
+    p <- if (inference == "asymptotic") {
+      pchisq(s$Msq, df = s$DF, lower.tail = FALSE)
+    } else s$omnibus.p
+    data.frame(s$Msq, s$DF, p)
   }))
   colnames(inferentials) <- c("chisquare", "df", "p.value")
 
@@ -340,6 +408,10 @@ balanceTest <- function(fmla,
   ans$overall <- inferentials
   attr(ans$overall, "tcov") <- tcovs
   ans$results <- descriptives
+  if (inference != "asymptotic") {
+    attr(ans, "randomization") <- list(method = inference,
+        assignments = vapply(tmp, function(s) s$assignments, numeric(1)))
+  }
 
   attr(ans, "fmla") <- formula(fmla)
   attr(ans, "report") <- report # hinting to our summary method later
