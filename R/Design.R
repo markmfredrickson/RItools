@@ -250,6 +250,9 @@ makeDesigns <- function(fmla, data) {
 
   str.fmla <- formula(paste0("factor(", treatment.name, ")", " ~ ", paste0(collapse = "+", c(1, str.vnames))),
                       env=environment(fmla))
+  # Group the original IDs before model.frame can round them to text.
+  # Leave the caller's environment and the covariate formula untouched.
+  environment(str.fmla) <- list2env(list(strata = design_strata), parent = environment(fmla))
   str.tms  <- terms(str.fmla, data = data,
                     specials = c("cluster", "strata"))
   str.data <- model.frame(str.tms, data = data, na.action = na.pass, drop.unused.levels=TRUE)
@@ -268,6 +271,8 @@ makeDesigns <- function(fmla, data) {
   ## first we check cluster info
   if (length(clusterCol) > 0) {
 
+    # Use the same groups for the nesting checks and the analysis.
+    str.data[[clusterCol]] <- design_factor(str.data[[clusterCol]])
     # each cluster should have 1 and only 1 type of unit (treated or control)
     tbl <- table(str.data[, c(treatmentCol, clusterCol)])
     isGood <- apply(tbl, 2, function(x) { sum(x != 0)  == 1})

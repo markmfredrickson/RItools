@@ -269,10 +269,12 @@ xBalance <- function(fmla, strata=list(unstrat=NULL),
   if (is.factor(strata) & length(strata)!=length(zz))
     stop("length of strata doesn\'t match dim of data")
 
-  if (is.factor(strata))
-    ss.df <- data.frame(strat=factor(strata))
-  if (is.data.frame(strata))
-    ss.df <- as.data.frame(lapply(strata,factor))
+  if (is.factor(strata)) {
+    ss.df <- data.frame(strat = factor(design_factor(strata)))
+  }
+  if (is.data.frame(strata)) {
+    ss.df <- as.data.frame(lapply(strata, function(x) { factor(design_factor(x)) }))
+  }
   if (is.list(strata) & !is.data.frame(strata)) {
     ### In this case strata should be a list of formulas
 
@@ -283,7 +285,7 @@ xBalance <- function(fmla, strata=list(unstrat=NULL),
                if (is.null(fmla)) factor(numeric(length(zz))) else {
                  ss <- eval(attr(terms(fmla), "variables"), data,
                             pfr)
-                 if (length(ss)-1) interaction(ss, drop=TRUE) else factor(ss[[1]])
+                 design_interaction(lapply(ss, design_factor))
                }
              })
     ss.df <- as.data.frame(ss.df)
