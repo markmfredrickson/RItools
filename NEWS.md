@@ -2,10 +2,6 @@
 
 * Bug fix (base R plot method svg export)
 * More graceful handling in balanceTest() of the edge case of balance testing for all-constant variables, with messages not errors and p-values of NA not 1
-* `balanceTest()` now uses its own `strata()` and `cluster()` when it reads
-  the formula. A function of the same name in the user's session can no
-  longer change which units form a stratum or a cluster.
-* `balanceTest()` now accepts a formula whose environment is `NULL`.
 
 # RItools 0.3-5
 
