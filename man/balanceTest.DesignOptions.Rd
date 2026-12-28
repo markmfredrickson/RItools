@@ -34,7 +34,7 @@ as denominators of\code{std.diffs} (optional).}
 covariates just after their stratum means are subtracted off.
 Should accept a vector of weights as its second argument.}
 
-\item{inferentials.calculator}{Function; calculates \sQuote{inferential} statistics. (Not currently intended for use by end-users.)}
+\item{inferentials.calculator}{Function; calculates \sQuote{inferential} statistics. Not otherwise intended for use by end-users, but \code{\link{HB08_v0.3_5}} may be given here to reproduce the overall tests of RItools 0.3-5 and earlier.}
 
 \item{p.adjust.method}{Method of p-value adjustment for the univariate tests. See the \code{\link{p.adjust}} function for available methods. By default the "holm" method is used.}
 
@@ -69,7 +69,14 @@ dimension k by k by the number of strata: the first two dimensions are
 named for the covariate columns as \code{\link{expandCovariates}}
 produces them (factors contribute one column per level), and the third
 for the levels of the stratification. A k by k matrix serves for every
-stratum alike. Covariate columns the array lacks are an error. Where
+stratum alike. When many strata share a few matrices, as for example
+after matching grade-school students within grade level before
+standardizing matched differences against grade-level covariances, an
+entry may instead be a list of two:
+\code{covariance}, a k by k by layers array, and \code{layer}, a
+character vector named for the strata that gives each stratum's layer.
+The result is that of the array with a layer repeated for each of its
+strata, without building it. Covariate columns the array lacks are an error. Where
 covariate values are missing, a stratum's contribution to an entry is
 scaled by the share of its units observed on both variables, as the
 sample calculation effectively does. The not-missing indicator rows are

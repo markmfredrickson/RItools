@@ -418,3 +418,32 @@ test_that("a malformed shared form is refused with a reason", {
   expect_error(balanceTest(f, data = d, covariances = list(set = list(covariance = layers, layer = ok[-1]))),
                "no supplied covariance for stratum level")
 })
+
+test_that("HB08_v0.3_5 gives the overall test as RItools 0.3-5 did (#146)", {
+  set.seed(20261228)
+  n <- 400
+  d <- data.frame(z = rbinom(n, 1, .4), x1 = rnorm(n), x2 = rnorm(n),
+                  f = factor(sample(letters[1:5], n, TRUE)), s = sample(1:8, n, TRUE),
+                  big = rnorm(n, 5000, 900), prop = runif(n))
+  d$x4 <- d$x1 + rnorm(n, sd = 1e-6)
+
+  ## a covariance of full rank: the same test either way
+  now <- balanceTest(z ~ x1 + x2 + strata(s), data = d)
+  was <- balanceTest(z ~ x1 + x2 + strata(s), data = d, inferentials.calculator = HB08_v0.3_5)
+  expect_equal(was$overall, now$overall)
+  expect_equal(was$results, now$results)
+
+  ## a nearly collinear covariate: 0.3-5 counted it as a direction of its own.
+  ## The values are those RItools 0.3-5 itself gave for these data.
+  was <- balanceTest(z ~ x1 + x2 + x4 + strata(s), data = d, inferentials.calculator = HB08_v0.3_5)
+  now <- balanceTest(z ~ x1 + x2 + x4 + strata(s), data = d)
+  expect_equal(unname(was$overall[, "df"]), c(3, 3))
+  expect_equal(unname(was$overall[, "chisquare"]), c(1.74335, 2.23873), tolerance = 1e-5)
+  expect_equal(unname(now$overall[, "df"]), c(2, 2))
+
+  ## a factor: the single-covariate statistics do not depend on the calculator
+  was <- balanceTest(z ~ x1 + x2 + f, data = d, inferentials.calculator = HB08_v0.3_5)
+  now <- balanceTest(z ~ x1 + x2 + f, data = d)
+  expect_equal(was$results, now$results)
+  expect_true(was$overall[, "df"] >= now$overall[, "df"])
+})

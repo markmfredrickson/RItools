@@ -1076,6 +1076,107 @@ HB08 <- function(alignedcovs) {
          adj.diff.of.totals=ssn, tcov = tcov)
 }
 
+##' The calculations of \code{\link{HB08}} as they stood in RItools 0.3-5,
+##' kept so that results from that version and earlier can be reproduced.
+##'
+##' From version 0.4 the overall test decides the rank of the null covariance
+##' on the correlation scale, with a relative cut well above rounding error.
+##' Before, the cut sat at machine precision on the covariance scale. With a
+##' singular or nearly singular covariance, as whenever a factor is among the
+##' covariates, the two can give different degrees of freedom, and so
+##' different p-values. To have the earlier calculation, pass this function to
+##' \code{\link{balanceTest}}:
+##'
+##' \preformatted{balanceTest(z ~ x + f, data = d, inferentials.calculator = HB08_v0.3_5)}
+##'
+##' Three limits apply. The earlier cut is within rounding error, so its
+##' degrees of freedom can differ from one platform to another; an earlier
+##' result is reproduced on the platform that gave it. The function is not
+##' used when \code{covariances} are supplied to \code{balanceTest}. And it
+##' forms the null covariance as version 0.3-5 did, which takes much more
+##' memory than \code{HB08} when there are many covariates.
+##'
+##' @title Hansen & Bowers (2008) inferentials as in RItools 0.3-5
+##' @param alignedcovs A CovsAlignedToADesign object
+##' @return list, as in \code{\link{HB08}}
+##' @seealso \code{\link{HB08}}, \code{\link{balanceTest}}
+##' @export
+HB08_v0.3_5 <- function(alignedcovs) {
+    zz <- as.numeric(alignedcovs@Z)
+    S <- alignedcovs@StrataMatrix
+    s_ <- ncol(S)
+
+    Covs <- alignedcovs@Covariates
+    n_  <- nrow(Covs)
+    p_  <- ncol(Covs)
+
+    ## by-stratum treatment and control counts
+    n <- t(S) %*% S
+    n.inv <- 1 / n
+    n1 <- t(S) %*% zz
+###    n0 <- t(S) %*% (1 - zz)
+    n1_over_n <- S %*% n.inv %*% n1
+
+    x_tilde <- Covs *#the sum statistic we're about to compute averages within-
+        alignedcovs@StrataWeightRatio # stratum differences using stratum
+    ## weights proportional to harmonic means of n_t's and n_c's.  If a different
+    ## stratum weighting was indicated, it's shoehorned in here.  Whether
+    ## or not that's so, weight normalization is also being factored in.
+    ## In the default harmonic weighting, this weight ratio equals
+    ## the reciprocal of the sum across strata of those harmonic weights.
+    ## With another weighting, the weight ratios are all divided through
+    ## by the sum of those other weights. 
+
+    ssn <- sparseToVec(t(matrix(zz, ncol = 1) - n1_over_n) %*% x_tilde, column = FALSE)
+    names(ssn) <- colnames(Covs)
+
+    stratsizes <-  data.frame(n=diag(n), n1=sparseToVec(n1))
+    stratsizes$n0  <- stratsizes[['n']] - stratsizes[['n1']]
+
+    ## this next block first creates the n_ * p_^2 matrix
+    ## of 2nd-order monomials in columns of x-tilde, then
+    ## immediately sums each of these within each of s_ strata,
+    ## resulting in a n_ * p_^2 matrix.
+    xt_df  <- as.data.frame(x_tilde) # to get rep() to treat as a list
+    xt_covar_stratwise  <- t(S) %*%
+        ( as.matrix( as.data.frame(rep(xt_df, each=p_)) ) *
+          as.matrix( as.data.frame(rep(xt_df, times=p_)) )
+            )
+    xt_covar_stratwise  <- as.matrix(xt_covar_stratwise) # s_ * (p_^2)
+    xt_covar_stratwise  <- array(xt_covar_stratwise,
+                                 dim=c(s_, p_, p_) # s_ * p_ * p_
+                                 )
+    xt_covar_stratwise  <-
+        ifelse(stratsizes$n==1, 0, (stratsizes$n -1)^(-1) ) *
+        xt_covar_stratwise # still s_ * p_ * p_
+    ## now we have sample covariances, by stratum.
+
+    ## Combine with factors equal to half the harmonic means of n1 and n0. 
+    xt_c_s_scaled  <- xt_covar_stratwise *
+        with(stratsizes, (1/n0 + 1/n1)^(-1) )
+    tcov  <- apply(xt_c_s_scaled, 2:3, sum)
+
+    ssvar <- diag(tcov)
+
+    zero_variance  <- (ssvar <= .Machine$double.eps)
+    zstat <- ifelse(zero_variance, NA_real_, ssn/sqrt(ssvar))
+    p <- 2 * pnorm(abs(zstat), lower.tail = FALSE)
+
+
+    cov_minus_.5 <-
+        XtX_pseudoinv_sqrt(mat=tcov[!zero_variance, !zero_variance, drop=FALSE],
+                           mat.is.XtX = TRUE)
+
+    check_for_degenerate(cov_minus_.5, n_, s_)
+
+    mvz <- drop(crossprod(ssn[!zero_variance], cov_minus_.5))
+    csq <- drop(crossprod(mvz))
+    DF <- ncol(cov_minus_.5)
+
+    list(z = zstat, p = p, Msq = csq , DF = DF,
+         adj.diff.of.totals=ssn, tcov = tcov)
+}
+
 ##' @title Hansen & Bowers (2008) inferentials 2016 [81e3ecf] version
 ##' @param alignedcovs A CovsAlignedToADesign object
 ##' @return list, as in \code{\link{HB08}}

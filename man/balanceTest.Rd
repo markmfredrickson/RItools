@@ -55,7 +55,7 @@ as denominators of\code{std.diffs} (optional).}
 covariates just after their stratum means are subtracted off.
 Should accept a vector of weights as its second argument.}
 
-\item{inferentials.calculator}{Function; calculates \sQuote{inferential} statistics. (Not currently intended for use by end-users.)}
+\item{inferentials.calculator}{Function; calculates \sQuote{inferential} statistics. Not otherwise intended for use by end-users, but \code{\link{HB08_v0.3_5}} may be given here to reproduce the overall tests of RItools 0.3-5 and earlier.}
 
 \item{p.adjust.method}{Method of p-value adjustment for the univariate tests. See the \code{\link{p.adjust}} function for available methods. By default the "holm" method is used.}
 
