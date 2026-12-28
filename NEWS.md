@@ -24,6 +24,10 @@
 * New `expandCovariates()` returns the expanded covariate columns that
   `balanceTest()` tests, for computing a covariance elsewhere that lines up
   with them (#144).
+* New `HB08_v0.3_5()` keeps the rule by which RItools 0.3-5 decided the rank
+  of the null covariance in `HB08()`. To reproduce an omnibus test from
+  RItools 0.3-5 or earlier, call
+  `balanceTest(..., inferentials.calculator = HB08_v0.3_5)` (#146).
 * Bug fix (base R plot method svg export)
 * More graceful handling in balanceTest() of the edge case of balance testing for all-constant variables, with messages not errors and p-values of NA not 1
 

@@ -99,7 +99,7 @@
 ##' @param covariate.scales covariate dispersion estimates to use
 ##' as denominators of\code{std.diffs} (optional).
 ##' @param include.NA.flags Present item missingness comparisons as well as covariates themselves?
-##' @param inferentials.calculator Function; calculates \sQuote{inferential} statistics. (Not currently intended for use by end-users.)
+##' @param inferentials.calculator Function; calculates \sQuote{inferential} statistics. The default is \code{\link{HB08}}. Pass \code{\link{HB08_v0.3_5}} to reproduce an omnibus test computed with RItools 0.3-5 or earlier.
 ##' @param covariances Optional supplied covariances; see
 ##'   \code{\link{balanceTest.DesignOptions}}.
 ##' @param post.alignment.transform Optional transformation applied to
