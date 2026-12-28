@@ -16,6 +16,15 @@
   factor is tested: `HB08()` now applies `XtX_pseudoinv_sqrt()` on the
   correlation scale with a tolerance that cuts on the matrix's own scale,
   where the default cut sat at machine precision (#146).
+* `HB08()` now computes the rank of the null covariance of the adjusted
+  differences by a different rule, so users may see an omnibus chi-square
+  statistic, degrees of freedom and p-value that differ from those of RItools
+  0.3-5. This can happen in three situations: two covariates are nearly
+  collinear, the variance of one covariate is about 1e16 times that of
+  another or more, or the formula includes a factor. With a factor, the
+  earlier rule sometimes returned one degree of freedom too many, and the
+  same data could give different degrees of freedom on different computers
+  (#146).
 * `balanceTest()`'s formula method builds its model frame from the columns of
   `data` that the formula names, as intended; it had been falling back on
   every column of `data`. As in `lm()`, `unit.weights` and `subset`
