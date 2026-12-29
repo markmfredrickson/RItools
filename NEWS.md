@@ -9,6 +9,10 @@
   It now matches the weights returned by the function to strata by name.
   Users who supplied a custom function should rerun those tests.
   Default weights and descriptive summaries are unchanged.
+* `balanceTest()` now reads `cluster()` in a formula as `cluster()` from the
+  survival package. A function named `cluster` in the user's session no
+  longer replaces it. Before, such a function could stop `balanceTest()` with
+  an error or change which units it grouped into a cluster.
 
 # RItools 0.3-5
 

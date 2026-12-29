@@ -252,7 +252,11 @@ makeDesigns <- function(fmla, data) {
                       env=environment(fmla))
   # Group the original IDs before model.frame can round them to text.
   # Leave the caller's environment and the covariate formula untouched.
-  environment(str.fmla) <- list2env(list(strata = design_strata), parent = environment(fmla))
+  # Hand the design formula cluster() as well as strata(), so that R does
+  # not look either one up: a function of the same name in the user's
+  # session then cannot change which units form a cluster or a stratum.
+  environment(str.fmla) <- list2env(list(strata = design_strata, cluster = survival::cluster),
+                                    parent = environment(fmla))
   str.tms  <- terms(str.fmla, data = data,
                     specials = c("cluster", "strata"))
   str.data <- model.frame(str.tms, data = data, na.action = na.pass, drop.unused.levels=TRUE)

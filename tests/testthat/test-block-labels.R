@@ -112,3 +112,21 @@ test_that("the same school cannot belong to two distinct numeric strata", {
   expect_error(balanceTest(z ~ x + cluster(g) + strata(b) - 1, data = d),
                "nest")
 })
+
+test_that("a user's own cluster() or strata() does not change the balance test", {
+  # The balance test must depend on the data and the design alone. Here a
+  # user's cluster() joins the schools in pairs and a user's strata() pools
+  # the two districts. Either one, if balanceTest() used it, would change
+  # which units were randomized together.
+  school <- rep(1:8, times = 2:9)
+  schools <- data.frame(z = rep(0:1, 4)[school], g = school,
+                        x = c(1, 2, 4, 6, 5, 9, 3, 7)[school] + seq_along(school) / 100,
+                        b = rep(1:2, each = 4)[school])
+  reference <- balanceTest(z ~ x + cluster(g) + strata(b) - 1, data = schools)
+  with_users_functions <- local({
+    cluster <- function(x) { ceiling(x / 2) * 2 }
+    strata <- function(x) { rep(1, length(x)) }
+    balanceTest(z ~ x + cluster(g) + strata(b) - 1, data = schools)
+  })
+  expect_equal(with_users_functions$overall, reference$overall)
+})
