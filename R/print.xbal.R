@@ -256,6 +256,14 @@ print.xbal <- function (x, which.strata=dimnames(x$results)[["strata"]],
     }
 
     if (printme) {
+      ri <- attr(x, "randomization")
+      if (!is.null(ri)) {
+        if (ri$method == "exact")
+          cat("Exact randomization p-values\n")
+        else
+          cat("Monte Carlo randomization p-values (", ri$assignments[1L],
+              " draws per comparison)\n", sep = "")
+      }
       ## RItools:::print.ftable(thevartab,justify.labels="center",justify.data="right") ##doesn't seem to help the alignment problem
       if (!is.null(results_array)){ print(thevartab) }
       if (!is.null(theoverall) && print.overall) {
