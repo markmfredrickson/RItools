@@ -438,7 +438,9 @@ test_that("HB08_v0.3_5 gives the overall test as RItools 0.3-5 did (#146)", {
   was <- balanceTest(z ~ x1 + x2 + x4 + strata(s), data = d, inferentials.calculator = HB08_v0.3_5)
   now <- balanceTest(z ~ x1 + x2 + x4 + strata(s), data = d)
   expect_equal(unname(was$overall[, "df"]), c(3, 3))
-  expect_equal(unname(was$overall[, "chisquare"]), c(1.74335, 2.23873), tolerance = 1e-5)
+  ## the statistic itself varies in the fifth figure from one platform to
+  ## another, since the direction 0.3-5 kept here is nearly null
+  expect_equal(unname(was$overall[, "chisquare"]), c(1.74335, 2.23873), tolerance = 1e-3)
   expect_equal(unname(now$overall[, "df"]), c(2, 2))
 
   ## a factor: the single-covariate statistics do not depend on the calculator
