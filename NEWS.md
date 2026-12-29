@@ -5,10 +5,12 @@
   cut well above rounding error (#146). Before, the cut sat at machine
   precision on the covariance scale, where the degrees of freedom could
   differ from one platform to another. Chi-square statistics, degrees of
-  freedom and p-values of `balanceTest()`'s overall tests can move,
-  particularly when the covariance is singular or nearly so, as it is
-  whenever a factor is among the covariates. Standardized differences and
-  the z statistics of single covariates are not affected.
+  freedom and p-values of `balanceTest()`'s overall tests can move. This can
+  happen in three situations: two covariates are nearly collinear, the
+  variance of one covariate is at least about 1e16 times that of another, or
+  the formula includes a factor. With a factor, 0.3-5 sometimes returned one
+  degree of freedom too many. Standardized differences and the z statistics
+  of single covariates are not affected.
 * New `HB08_v0.3_5()`, the inferential calculations as they stood in 0.3-5.
   Pass it to `balanceTest()` as `inferentials.calculator` to reproduce an
   overall test from 0.3-5 or earlier, on the platform that gave it. It is not
